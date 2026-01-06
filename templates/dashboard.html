@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Recruitment Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-100 h-screen flex flex-col overflow-hidden font-sans">
+
+    <nav class="bg-white border-b px-6 py-3 flex justify-between items-center shrink-0 z-20 shadow-sm h-16">
+        <div class="flex items-center gap-3">
+            <div class="bg-blue-600 text-white p-2 rounded-lg"><i class="fa-solid fa-layer-group"></i></div>
+            <span class="font-bold text-gray-700 text-lg">RecruitAI <span class="text-xs font-normal text-gray-400">Local Edition</span></span>
+        </div>
+        
+        {% if jd_locked %}
+        <div class="flex items-center gap-4 bg-green-50 px-4 py-1.5 rounded-full border border-green-100">
+            <span class="text-green-700 text-xs font-bold flex items-center gap-2">
+                <i class="fa-solid fa-check-circle"></i> Job Profile Active
+            </span>
+            <form method="POST" action="/" class="border-l border-green-200 pl-3">
+                <input type="hidden" name="reset_jd_action" value="true">
+                <button type="submit" class="text-xs text-red-500 hover:text-red-700 font-semibold">Change JD</button>
+            </form>
+        </div>
+        {% endif %}
+    </nav>
+
+    <div class="flex-1 overflow-hidden relative">
+
+        {% if not jd_locked %}
+        <div class="absolute inset-0 z-50 bg-gray-100/95 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-2xl p-8 rounded-2xl shadow-2xl border border-gray-100 fade-in">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Define the Role</h2>
+                <p class="text-gray-500 mb-6">Paste the job description to calibrate the matching engine.</p>
+                <form method="POST">
+                    <input type="hidden" name="set_jd_action" value="true">
+                    <textarea name="jd_text" class="w-full h-48 p-4 border rounded-xl bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none resize-none" placeholder="Paste JD requirements here..." required></textarea>
+                    <button type="submit" class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition">
+                        Start Screening Candidates
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="flex h-full">
+            
+            <div class="w-5/12 bg-white border-r flex flex-col z-10 shadow-xl">
+                
+                <div class="p-6 border-b bg-gray-50/50">
+                    <form method="POST" enctype="multipart/form-data">
+                        <label class="flex items-center justify-between w-full p-4 border-2 border-dashed border-blue-200 rounded-xl cursor-pointer hover:bg-blue-50 transition group bg-white">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-blue-100 text-blue-500 rounded-full flex items-center justify-center group-hover:scale-110 transition">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-bold text-gray-700">Upload Resume</p>
+                                    <p class="text-xs text-gray-400">PDF Format Supported</p>
+                                </div>
+                            </div>
+                            <span class="text-xs bg-blue-100 text-blue-600 px-3 py-1 rounded-full font-bold">Browse</span>
+                            <input type="file" name="resume_file" accept=".pdf" class="hidden" onchange="this.form.submit()">
+                        </label>
+                    </form>
+                </div>
+
+                <div class="flex-1 overflow-y-auto custom-scroll p-6">
+                    {% if result %}
+                        <div class="fade-in">
+                            <div class="flex justify-between items-start mb-6">
+                                <div>
+                                    <h1 class="text-2xl font-bold text-gray-800">{{ result.data.personal.name }}</h1>
+                                    <div class="flex flex-col gap-1 mt-1 text-sm text-gray-500">
+                                        <span class="flex items-center gap-2"><i class="fa-regular fa-envelope"></i> {{ result.data.personal.email or 'No Email' }}</span>
+                                        <span class="flex items-center gap-2"><i class="fa-solid fa-phone"></i> {{ result.data.personal.phone or 'No Phone' }}</span>
+                                    </div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-3xl font-bold 
+                                        {% if result.score >= 70 %} text-green-600 
+                                        {% elif result.score >= 40 %} text-yellow-600 
+                                        {% else %} text-red-600 {% endif %}">
+                                        {{ result.score|int }}%
+                                    </div>
+                                    <div class="text-xs text-gray-400 uppercase font-bold tracking-wide">Match Score</div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 mb-8">
+                                <div class="relative group">
+                                    <button class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 rounded-lg text-sm flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-download"></i> Download Options
+                                    </button>
+                                    <div class="absolute top-full left-0 w-full bg-white border shadow-lg rounded-lg mt-1 hidden group-hover:block z-50">
+                                        <a href="/shortlist/{{ result.filename }}" class="block px-4 py-2 hover:bg-gray-50 text-sm"><i class="fa-regular fa-file-pdf mr-2"></i> Original PDF</a>
+                                        <a href="/export/json" class="block px-4 py-2 hover:bg-gray-50 text-sm"><i class="fa-solid fa-code mr-2"></i> Export JSON</a>
+                                        <a href="/export/csv" class="block px-4 py-2 hover:bg-gray-50 text-sm"><i class="fa-solid fa-table mr-2"></i> Export CSV</a>
+                                    </div>
+                                </div>
+                                <a href="/shortlist/{{ result.filename }}" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg text-sm flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-check"></i> Shortlist
+                                </a>
+                            </div>
+
+                            <div class="mb-6">
+                                <h3 class="text-xs font-bold text-gray-400 uppercase mb-3">Skills & Tech Stack</h3>
+                                <div class="flex flex-wrap gap-2">
+                                    {% for skill in result.data.skills.hard %}
+                                        <span class="bg-blue-50 text-blue-700 px-2 py-1 rounded text-xs font-semibold border border-blue-100">{{ skill }}</span>
+                                    {% endfor %}
+                                    {% for skill in result.data.skills.tools %}
+                                        <span class="bg-purple-50 text-purple-700 px-2 py-1 rounded text-xs font-semibold border border-purple-100">{{ skill }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h3 class="text-xs font-bold text-gray-400 uppercase mb-3">Work Experience</h3>
+                                <div class="space-y-3">
+                                    {% for job in result.data.experience %}
+                                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                        <p class="text-sm font-bold text-gray-800">{{ job.raw_text[:50] }}...</p>
+                                        <p class="text-xs text-gray-500 mt-1"><i class="fa-regular fa-calendar"></i> {{ job.dates }}</p>
+                                        {% if job.description %}
+                                            <p class="text-xs text-gray-600 mt-2 line-clamp-2">{{ job.description[:150] }}...</p>
+                                        {% endif %}
+                                    </div>
+                                    {% else %}
+                                        <p class="text-sm text-gray-400 italic">No experience blocks detected.</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h3 class="text-xs font-bold text-gray-400 uppercase mb-3">Education</h3>
+                                <ul class="space-y-2">
+                                    {% for edu in result.data.education %}
+                                        <li class="flex items-start gap-3 text-sm text-gray-700">
+                                            <i class="fa-solid fa-graduation-cap text-gray-400 mt-1"></i>
+                                            <span>{{ edu.raw_text }}</span>
+                                        </li>
+                                    {% else %}
+                                        <p class="text-sm text-gray-400 italic">No education blocks detected.</p>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+
+                        </div>
+                    {% else %}
+                        <div class="h-full flex flex-col items-center justify-center text-gray-300">
+                            <i class="fa-regular fa-id-badge text-6xl mb-4 opacity-50"></i>
+                            <p>Upload a resume to analyze details</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="w-7/12 bg-gray-800 relative">
+                {% if result %}
+                    <iframe src="/static/uploads/temp/{{ result.filename }}" class="w-full h-full border-none"></iframe>
+                {% else %}
+                    <div class="flex items-center justify-center h-full text-white/20 font-bold text-2xl tracking-widest">
+                        DOCUMENT PREVIEW
+                    </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>
